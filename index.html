@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>متجر الموبايلات العصري</title>
+<style>
+:root{
+  --bg-color:#f0f2f5;
+  --text-color:#000;
+  --header-gradient:linear-gradient(90deg,#007bff,#00aaff);
+  --logo-width:150px;
+  --logo-height:150px;
+  --product-bg:#fff;
+  --product-radius:20px;
+  --product-shadow:0 6px 20px rgba(0,0,0,0.15);
+  --product-font-size:16px;
+  --whatsapp-color:#25D366;
+}
+body{margin:0;font-family:Arial,sans-serif;background:var(--bg-color);color:var(--text-color);}
+header{display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--header-gradient);padding:20px;border-radius:0 0 20px 20px;box-shadow:0 4px 15px rgba(0,0,0,0.1);transition:0.3s;}
+#storeLogo{width:var(--logo-width);height:var(--logo-height);border-radius:20px;cursor:grab;transition:0.3s;}
+#storeDesc{margin-top:10px;color:#fff;font-size:18px;text-align:center;cursor:pointer;}
+#productList{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:25px;padding:25px;}
+.product{background:var(--product-bg);border-radius:var(--product-radius);overflow:hidden;box-shadow:var(--product-shadow);text-align:center;position:relative;transition:0.3s;}
+.product:hover{transform:translateY(-5px) scale(1.02);box-shadow:0 10px 25px rgba(0,0,0,0.2);}
+.product img{width:100%;object-fit:cover;border-bottom:1px solid #eee;border-radius:15px 15px 0 0;transition:0.3s;cursor:grab;}
+.product-name{padding:10px;font-weight:bold;font-size:var(--product-font-size);color:#333;}
+.product-price{color:#007bff;font-weight:bold;margin-bottom:8px;}
+.product-desc{font-size:14px;color:#555;margin-bottom:8px;padding:0 10px;}
+.whatsapp-link{margin-bottom:10px;}
+.whatsapp-link a{text-decoration:none;background:var(--whatsapp-color);color:white;padding:8px 15px;border-radius:10px;display:inline-flex;align-items:center;gap:5px;font-weight:bold;transition:0.3s;}
+.whatsapp-link a:hover{background:#1ebe57;}
+#adminBtn{position:fixed;bottom:20px;right:20px;background:#007bff;color:white;border:none;border-radius:50%;width:50px;height:50px;font-size:22px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.25);z-index:10000;}
+#addProductGlobal{position:fixed;bottom:90px;right:20px;background:#28a745;color:white;border:none;border-radius:50%;width:50px;height:50px;font-size:26px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.25);z-index:10000;}
+.edit-btn{position:absolute;top:8px;right:8px;background:rgba(0,123,255,0.9);color:white;border:none;border-radius:50%;width:35px;height:35px;font-size:18px;cursor:pointer;box-shadow:0 3px 8px rgba(0,0,0,0.2);display:flex;align-items:center;justify-content:center;z-index:10;}
+.edit-box{display:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(255,255,255,0.95);border:1px solid #ccc;border-radius:15px;padding:15px;z-index:200;width:90%;max-width:320px;box-shadow:0 6px 20px rgba(0,0,0,0.25);}
+.edit-box input,.edit-box textarea{width:100%;margin:5px 0;padding:7px;border-radius:8px;border:1px solid #aaa;font-size:14px;}
+.edit-box button{margin-top:5px;padding:7px 12px;border:none;border-radius:10px;background:#007bff;color:white;font-weight:bold;cursor:pointer;transition:0.3s;}
+.edit-box button:hover{background:#0056b3;}
+</style>
+</head>
+<body>
+
+<header>
+  <img id="storeLogo" src="" alt="شعار المتجر">
+  <div id="storeDesc">وصف المتجر هنا</div>
+</header>
+
+<div id="productList"></div>
+
+<button id="adminBtn">⚙</button>
+<button id="addProductGlobal">+</button>
+
+<script>
+let ADMIN_PASSWORD = localStorage.getItem('adminPassword') || "mobishop2025";
+let isAdmin=false;
+let products=JSON.parse(localStorage.getItem("products"))||[];
+let storeLogo=localStorage.getItem("storeLogo")||"";
+let storeDesc=localStorage.getItem("storeDesc")||"وصف المتجر هنا";
+let logoWidth=parseInt(localStorage.getItem("logoWidth"))||150;
+let logoHeight=parseInt(localStorage.getItem("logoHeight"))||150;
+
+function applyDesign(){ 
+  const logo=document.getElementById('storeLogo');
+  logo.style.width=logoWidth+'px';
+  logo.style.height=logoHeight+'px';
+}
+applyDesign();
+
+function renderHeader(){
+  const logo=document.getElementById("storeLogo");
+  const desc=document.getElementById("storeDesc");
+  logo.src=storeLogo;
+  desc.innerText=storeDesc;
+
+  if(isAdmin){
+    logo.onmousedown=startDragLogo;
+    desc.onclick=editStoreDesc;
+  }
+}
+
+function editStoreDesc(){
+  const newDesc=prompt("تعديل وصف المتجر:",storeDesc);
+  if(newDesc!==null){storeDesc=newDesc; localStorage.setItem("storeDesc",storeDesc); renderHeader();}
+}
+
+function renderProducts(){
+  const list=document.getElementById("productList");
+  list.innerHTML="";
+  products.forEach((p,index)=>{
+    const div=document.createElement("div");
+    div.className="product";
+    div.innerHTML=`
+      <div class="edit-btn">⚡</div>
+      <img src="${p.img||''}" alt="${p.name}" style="height:${p.imgHeight||250}px">
+      <div class="product-name">${p.name}</div>
+      <div class="product-desc">${p.desc||''}</div>
+      <div class="product-price">${p.price? p.price+' IQD':''}</div>
+      <div class="whatsapp-link"><a href="https://wa.me/${p.whatsapp||'9647508597669'}" target="_blank">واتساب</a></div>
+      <div class="edit-box">
+        <input placeholder="اسم المنتج" value="${p.name}" class="edit-name">
+        <textarea placeholder="وصف المنتج" class="edit-desc">${p.desc||''}</textarea>
+        <input placeholder="السعر" value="${p.price||''}" class="edit-price">
+        <input placeholder="رقم واتساب" value="${p.whatsapp||'9647508597669'}" class="edit-whats">
+        <input type="file" class="edit-img">
+        <button class="saveBtn">حفظ</button>
+      </div>
+    `;
+    const editBtn = div.querySelector('.edit-btn');
+    const editBox = div.querySelector('.edit-box');
+    const img = div.querySelector('img');
+    const saveBtn = editBox.querySelector('.saveBtn');
+
+    // إظهار البوكس عند الضغط على ⚡
+    if(isAdmin) editBtn.onclick = ()=>{ editBox.style.display=editBox.style.display==='block'?'none':'block'; }
+
+    // تعديل صورة المنتج
+    editBox.querySelector(".edit-img").onchange=e=>{
+      const reader=new FileReader();
+      reader.onload=()=>{ p.img=reader.result; localStorage.setItem("products",JSON.stringify(products)); renderProducts();}
+      reader.readAsDataURL(e.target.files[0]);
+    }
+
+    saveBtn.onclick=()=>{
+      p.name=editBox.querySelector(".edit-name").value;
+      p.desc=editBox.querySelector(".edit-desc").value;
+      p.price=editBox.querySelector(".edit-price").value;
+      p.whatsapp=editBox.querySelector(".edit-whats").value;
+      localStorage.setItem("products",JSON.stringify(products));
+      renderProducts();
+    }
+
+    // اظهار رابط واتساب عند الضغط على الصورة
+    img.onclick=()=>{
+      if(!isAdmin){
+        const link=div.querySelector(".whatsapp-link");
+        link.style.display = link.style.display==='block'?'none':'block';
+      }
+    }
+
+    // تغيير حجم الصورة فقط بالماوس (حر)
+    if(isAdmin){
+      img.onmousedown=startDragProduct;
+    }
+
+    div.setAttribute('data-index',index);
+    list.appendChild(div);
+  });
+}
+renderHeader();
+renderProducts();
+
+// تغيير حجم الصور فقط
+let draggingProduct=false, currentImg=null, startY=0, startHeight=0;
+function startDragProduct(e){
+  e.preventDefault();
+  draggingProduct=true;
+  currentImg=e.target;
+  startY=e.clientY;
+  startHeight=currentImg.clientHeight;
+  window.addEventListener('mousemove',resizeProduct);
+  window.addEventListener('mouseup',stopDragProduct);
+}
+function resizeProduct(e){
+  if(!draggingProduct) return;
+  const diff=e.clientY-startY;
+  let newH=startHeight+diff;
+  if(newH<50) newH=50;
+  currentImg.style.height=newH+'px';
+  const index=currentImg.closest('.product').getAttribute('data-index');
+  products[index].imgHeight=newH;
+  localStorage.setItem("products",JSON.stringify(products));
+}
+function stopDragProduct(){ draggingProduct=false; window.removeEventListener('mousemove',resizeProduct); window.removeEventListener('mouseup',stopDragProduct); }
+
+// تغيير حجم اللوغو بالماوس (حر)
+let draggingLogo=false, startX=0, startW=0, startH=0;
+function startDragLogo(e){
+  draggingLogo=true;
+  startX=e.clientX;
+  startY=e.clientY;
+  startW=logoWidth;
+  startH=logoHeight;
+  window.addEventListener('mousemove',resizeLogo);
+  window.addEventListener('mouseup',stopDragLogo);
+}
+function resizeLogo(e){
+  if(!draggingLogo) return;
+  const diffX=e.clientX-startX;
+  const diffY=e.clientY-startY;
+  logoWidth=startW+diffX;
+  logoHeight=startH+diffY;
+  if(logoWidth<50) logoWidth=50;
+  if(logoHeight<50) logoHeight=50;
+  const logo=document.getElementById('storeLogo');
+  logo.style.width=logoWidth+'px';
+  logo.style.height=logoHeight+'px';
+  localStorage.setItem('logoWidth',logoWidth);
+  localStorage.setItem('logoHeight',logoHeight);
+}
+function stopDragLogo(){ draggingLogo=false; window.removeEventListener('mousemove',resizeLogo); window.removeEventListener('mouseup',stopDragLogo); }
+
+// زر الأدمن
+document.getElementById("adminBtn").onclick=()=>{
+  const pass=prompt("أدخل كلمة السر:");
+  if(pass===ADMIN_PASSWORD){ isAdmin=true; alert("تم الدخول كأدمن"); renderHeader(); renderProducts();}
+  else alert("❌ كلمة السر خاطئة");
+}
+
+// زر إضافة منتج
+document.getElementById("addProductGlobal").onclick=()=>{
+  if(!isAdmin) return alert("❌ يجب دخول الأدمن");
+  const name=prompt("اسم المنتج:");
+  if(!name) return;
+  const desc=prompt("وصف المنتج:")||"";
+  const price=prompt("السعر:")||"";
+  const whatsapp=prompt("رقم واتساب:")||"9647508597669";
+  const fileInput=document.createElement('input'); fileInput.type='file'; fileInput.accept='image/*';
+  fileInput.onchange=e=>{
+    const reader=new FileReader();
+    reader.onload=()=>{
+      products.push({name,desc,price,whatsapp,img:reader.result,imgHeight:250});
+      localStorage.setItem("products",JSON.stringify(products));
+      renderProducts();
+    }
+    reader.readAsDataURL(e.target.files[0]);
+  }
+  fileInput.click();
+}
+</script>
+</body>
+</html>
